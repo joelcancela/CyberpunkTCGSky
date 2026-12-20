@@ -1,0 +1,175 @@
+<div class="site-shell">
+  <header class="topbar navbar navbar-dark bg-dark shadow-sm collection-nav">
+    <a class="brand navbar-brand" href="#" aria-label="Cyberpunk TCG Sky home">
+      <h1><span class="brand-accent">Cyberpunk_TCG</span><span class="nmc-accent">SKY</span></h1>
+    </a>
+    <nav class="topbar-nav" aria-label="Main navigation">
+      <a class="active" href="#collection">Collection</a>
+      <a href="https://cyberpunktcg.com/cards" target="_blank" rel="noopener noreferrer">Card database <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="stats-grid" aria-label="Card database summary">
+      <article class="stat-panel nmc-panel">
+        <span class="stat-label nmc-label">UNIQUE CARDS</span>
+        <strong>{{ collection().length.toString().padStart(3, '0') }}</strong>
+        <span class="stat-foot"><span class="status-light"></span> IN THE DATABASE</span>
+      </article>
+      <article class="stat-panel nmc-panel">
+        <span class="stat-label nmc-label">SETS REPRESENTED</span>
+        <strong>{{ uniqueSets().toString().padStart(2, '0') }}</strong>
+        <span class="stat-foot">ACROSS THE CATALOGUE</span>
+      </article>
+      <article class="stat-panel nmc-panel">
+        <span class="stat-label nmc-label">OWNED CARDS</span>
+        <strong>{{ ownedCount().toString().padStart(3, '0') }}</strong>
+        <span class="stat-foot">IN YOUR COLLECTION</span>
+      </article>
+      <article class="stat-panel stat-panel--accent nmc-panel">
+        <span class="stat-label nmc-label">NOT OWNED</span>
+        <strong class="stat-action-label">{{ (collection().length - ownedCount()).toString().padStart(2, '0') }}</strong>
+        <span class="stat-foot">CARDS LEFT TO FIND</span>
+      </article>
+    </section>
+
+    <section class="collection-section" id="collection">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-line"></span> THE VAULT</p>
+          <h2 class="nmc-title-bar">Card <span>archive</span></h2>
+        </div>
+      </div>
+
+      <div class="collection-toolbar">
+        <label class="search-field">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input type="search" placeholder="Search cards or card text..." aria-label="Search cards and card text" [value]="searchTerm()" (input)="onSearchInput($event)">
+          <span class="search-shortcut">⌕</span>
+        </label>
+        <div class="toolbar-controls">
+        <label class="select-field">
+          <span class="nmc-label">TYPE</span>
+          <select aria-label="Filter by type" [value]="selectedCategory()" (change)="setCategory($event)">
+            <option value="All">All types</option>
+            @for (category of categories(); track category) {
+              <option [value]="category">{{ category }}</option>
+            }
+          </select>
+        </label>
+        <label class="select-field">
+          <span class="nmc-label">OWNERSHIP</span>
+          <select aria-label="Filter by ownership" [value]="selectedOwnership()" (change)="setOwnership($event)">
+            <option value="all">All cards</option>
+            <option value="owned">Owned</option>
+            <option value="not-owned">Not owned</option>
+          </select>
+        </label>
+        <label class="select-field">
+          <span class="nmc-label">SORT</span>
+          <select aria-label="Sort collection" [value]="sortOrder()" (change)="setSortOrder($event)">
+            <option value="cardNumber">Card number</option>
+            <option value="name">Name A–Z</option>
+            <option value="type">Type</option>
+          </select>
+        </label>
+        </div>
+      </div>
+
+      @if (isLoading()) {
+        <div class="empty-state nmc-panel" role="status">
+          <p class="eyebrow">LOADING DATABASE</p>
+          <h3>Connecting to the archive.</h3>
+        </div>
+      } @else if (loadError()) {
+        <div class="empty-state nmc-panel" role="alert">
+          <p class="eyebrow">DATABASE ERROR</p>
+          <h3>Card data could not be loaded.</h3>
+          <p>{{ loadError() }}</p>
+        </div>
+      } @else {
+        <div class="results-line">
+          <span>SHOWING <strong>{{ pageStart().toString().padStart(3, '0') }}–{{ pageEnd().toString().padStart(3, '0') }}</strong> OF {{ visibleCards().length.toString().padStart(3, '0') }} MATCHING CARDS</span>
+          <span class="results-note"><span class="status-light"></span> READ-ONLY DATABASE</span>
+        </div>
+
+        @if (visibleCards().length) {
+          <div class="card-grid">
+            @for (card of pageCards(); track card.id) {
+              <article class="collection-card nmc-card">
+                <div class="card-art nmc-card__media" [class]="artworkClass(card)">
+                  <img class="user-art" [src]="card.imagePath" [alt]="card.displayName" loading="lazy">
+                </div>
+                <div class="card-information">
+                  <div class="card-title-row">
+                    <div>
+                      <span
+                        class="nmc-chip-wrap card-type-chip"
+                        [class.card-type-chip--red]="card.color === 'Red'"
+                        [class.card-type-chip--blue]="card.color === 'Blue'"
+                        [class.card-type-chip--green]="card.color === 'Green'"
+                        [class.card-type-chip--yellow]="card.color === 'Yellow'"
+                      >
+                        <span class="nmc-chip">{{ card.cardType }}</span>
+                      </span>
+                      <h3>{{ card.displayName }}</h3>
+                    </div>
+                    <div class="card-badges">
+                      <span class="rarity-chip">{{ card.rarity }}</span>
+                      <span class="ownership-chip" [class.ownership-chip--missing]="!card.owned">
+                        {{ card.owned ? 'OWNED' : 'NOT OWNED' }}
+                      </span>
+                    </div>
+                  </div>
+                  <div class="card-meta">
+                    <span>{{ card.set.name }}</span>
+                    <span>#{{ card.printNumber }}</span>
+                  </div>
+                  <div class="card-stats">
+                    @if (card.cost !== null) { <span><b>COST</b> {{ card.cost }}</span> }
+                    @if (card.power !== null) { <span><b>PWR</b> {{ card.power }}</span> }
+                    @if (card.ram !== null) { <span><b>RAM</b> {{ card.ram }}</span> }
+                  </div>
+                  @if (card.rulesText || card.printedRulesText || card.flavorText) {
+                    <details class="card-rules">
+                      <summary>Card text</summary>
+                      @if (card.rulesText || card.printedRulesText) {
+                        <p>
+                          @for (segment of formatRulesText(card.rulesText || card.printedRulesText || ''); track $index) {
+                            @if (segment.className) {
+                              <span [class]="segment.className">{{ segment.text }}</span>
+                            } @else {
+                              {{ segment.text }}
+                            }
+                          }
+                        </p>
+                      }
+                      @if (card.flavorText) {
+                        <p class="flavor-text">{{ card.flavorText }}</p>
+                      }
+                    </details>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+          @if (totalPages() > 1) {
+            <nav class="pagination-controls" aria-label="Card list pagination">
+              <button type="button" class="nmc-filter" [disabled]="currentPage() === 1" (click)="previousPage()">Previous</button>
+              <span aria-live="polite">PAGE {{ currentPage() }} OF {{ totalPages() }}</span>
+              <button type="button" class="nmc-filter" [disabled]="currentPage() === totalPages()" (click)="nextPage()">Next</button>
+            </nav>
+          }
+        } @else {
+          <div class="empty-state nmc-panel">
+            <span class="empty-mark" aria-hidden="true">C<span>//</span></span>
+            <p class="eyebrow">NOTHING IN THE VAULT</p>
+            <h3>No cards match that search.</h3>
+            <p>Try another name, card text, type, or ownership filter.</p>
+          </div>
+        }
+      }
+    </section>
+  </main>
+
+</div>
